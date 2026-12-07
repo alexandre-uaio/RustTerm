@@ -1,0 +1,11 @@
+Página do RustTerm para o site www.uaio.com.br
+
+Envie esta pasta inteira (index.html e a pasta img) para o seu servidor,
+por exemplo como  www.uaio.com.br/rustterm/
+
+A página é independente: não precisa de banco de dados nem de outros arquivos.
+Os botões de download apontam sempre para a versão mais recente publicada
+no GitHub, então não é preciso mudar a página a cada nova versão.
+
+Se for usar outro endereço que não /rustterm/, ajuste a linha "og:image"
+no início do index.html (é a imagem que aparece ao compartilhar o link).

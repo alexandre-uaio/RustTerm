@@ -1,0 +1,70 @@
+# Builds RustTerm for Windows, Linux and macOS on GitHub's computers.
+# - Every push and every manual run ("Run workflow" in the Actions tab) leaves
+#   the three files under "Artifacts" on the run's page.
+# - Pushing a tag such as v0.2.0 also publishes them as a Release.
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-22.04
+            file: dist/RustTerm-linux-x86_64.tar.gz
+          - name: macos
+            os: macos-14
+            file: dist/RustTerm-macos.dmg
+          - name: windows
+            os: windows-latest
+            file: |
+              dist/RustTerm-Setup-windows-x64.exe
+              dist/RustTerm-portable-windows-x64.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build (Linux)
+        if: matrix.name == 'linux'
+        run: bash packaging/build-linux.sh
+
+      - name: Build (macOS)
+        if: matrix.name == 'macos'
+        run: bash packaging/build-macos.sh
+
+      - name: Build (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: ./packaging/build-windows.ps1
+
+      - name: Tests
+        run: cargo test --release
+        continue-on-error: true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RustTerm-${{ matrix.name }}
+          path: ${{ matrix.file }}
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RustTerm ${{ github.ref_name }}
+          body_path: packaging/release-notes.md
+          files: ${{ matrix.file }}

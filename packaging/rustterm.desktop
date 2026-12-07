@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=RustTerm
+GenericName=Terminal and SSH client
+Comment=Terminals, SSH, file transfer and tunnels in one window
+Comment[pt_BR]=Terminais, SSH, transferência de arquivos e túneis em uma só janela
+Exec=rustterm
+Icon=rustterm
+Terminal=false
+Categories=System;TerminalEmulator;Network;
+Keywords=ssh;sftp;terminal;tunnel;
+StartupWMClass=rustterm
