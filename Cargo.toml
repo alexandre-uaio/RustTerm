@@ -4,6 +4,7 @@ version = "1.0.0"
 edition = "2021"
 description = "Modern tabbed terminal, SSH and SFTP toolbox"
 authors = ["Alexandre Souza <alexandre@uaio.com.br>"]
+license = "MIT"
 homepage = "https://www.uaio.com.br"
 repository = "https://github.com/alexandre-uaio/RustTerm"
 build = "build.rs"

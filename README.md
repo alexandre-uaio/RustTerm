@@ -73,6 +73,10 @@ powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1  # gera o i
 - [Como compilar para Windows, Linux e macOS](COMPILAR.md)
 - [Novidades de cada versão](CHANGELOG.md)
 
+## Licença
+
+Software livre sob a [licença MIT](LICENSE).
+
 ## Autor
 
 Desenvolvido por **Alexandre Souza**

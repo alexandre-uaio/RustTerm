@@ -18,6 +18,7 @@ $out = "dist\RustTerm-portable"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "target\release\rustterm.exe" "$out\RustTerm.exe"
+if (Test-Path "LICENSE") { Copy-Item "LICENSE" "$out\LICENSE.txt" }
 # An existing rustterm.json next to the program switches on portable mode.
 [IO.File]::WriteAllText((Join-Path (Resolve-Path $out) "rustterm.json"), "{}")
 $readme = @"
