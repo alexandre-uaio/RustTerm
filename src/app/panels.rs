@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use egui::{vec2, Align, Align2, Color32, FontId, Layout, Rect, RichText, Sense, Ui};
 
 use super::{Action, App, SideTab, TabKind};
-use crate::config::{Config, LocalShell, Macro, Session, SessionKind};
+use crate::config::{LocalShell, Macro, Session, SessionKind};
 use crate::sftp::{self, human_size, perm_string};
 use crate::theme::{self, ACCENT, ACCENT_SOFT, GREEN, ORANGE, RED};
 use crate::widgets::*;
@@ -186,7 +186,7 @@ impl App {
             if ui.small_button("✚🗀").on_hover_text(tr("New folder")).clicked() {
                 c.new_folder = Some(String::new());
             }
-            if ui.small_button("📤").on_hover_text(tr("Upload files here")).clicked() {
+            if ui.small_button("⬆").on_hover_text(tr("Upload files here")).clicked() {
                 if let Some(files) = rfd::FileDialog::new().pick_files() {
                     let dir = c.cwd.clone();
                     for f in files {
@@ -197,7 +197,7 @@ impl App {
             }
             let sel = c.selected.clone().and_then(|n| c.entries.iter().find(|e| e.name == n).cloned());
             let is_file = sel.as_ref().map_or(false, |e| !e.is_dir);
-            if ui.add_enabled(is_file, egui::Button::new("📥").small()).on_hover_text(tr("Download")).clicked() {
+            if ui.add_enabled(is_file, egui::Button::new("⬇").small()).on_hover_text(tr("Download")).clicked() {
                 if let Some(e) = &sel {
                     download(c, e);
                 }
@@ -316,7 +316,7 @@ impl App {
                             open_entry(c, e);
                             ui.close_menu();
                         }
-                        if !e.is_dir && ui.button(tr("📥  Download…")).clicked() {
+                        if !e.is_dir && ui.button(tr("⬇  Download…")).clicked() {
                             download(c, e);
                             ui.close_menu();
                         }
@@ -378,10 +378,13 @@ impl App {
                 self.show_settings = true;
             }
             if wide_button(ui, "🗁", tr("Open settings folder")).clicked() {
-                if let Some(p) = Config::path().parent() {
-                    let _ = std::fs::create_dir_all(p);
-                    open_folder(p);
-                }
+                self.open_settings_folder();
+            }
+            if wide_button(ui, "⬆", tr("Export sessions…")).clicked() {
+                self.show_export = true;
+            }
+            if wide_button(ui, "⬇", tr("Import sessions…")).clicked() {
+                self.import_sessions();
             }
             ui.add_space(8.0);
             ui.label(RichText::new(tr("Ping uses the address typed in Quick connect.")).size(11.0).color(muted));

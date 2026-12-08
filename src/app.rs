@@ -1,8 +1,11 @@
 //! The main window: menu bar, toolbar, side panel (sessions, files, tools,
 //! macros), tabs with terminals in split layouts, and the dialogs.
 
+mod demo;
 mod dialogs;
 mod panels;
+
+pub use demo::Launch;
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -85,6 +88,8 @@ struct Shot {
     path: PathBuf,
     frames: u32,
     requested: bool,
+    /// Take the picture at this moment instead of after 120 frames.
+    wait: Option<Instant>,
 }
 
 enum Action {
@@ -123,6 +128,8 @@ pub struct App {
     show_scanner: bool,
     show_help: bool,
     show_about: bool,
+    show_export: bool,
+    export_passwords: bool,
     scanner: PortScanner,
     tunnel_runs: Vec<TunnelRun>,
     focus_term: bool,
@@ -132,11 +139,20 @@ pub struct App {
     actions: Vec<Action>,
     clipboard: Option<arboard::Clipboard>,
     applied_dark: Option<bool>,
+    capturing: bool,
+    typist: Option<demo::Typist>,
+    recorder: Option<demo::Recorder>,
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, screenshot: Option<PathBuf>, open_local: bool, open_sessions: Vec<String>) -> App {
-        let cfg = Config::load();
+    pub fn new(cc: &eframe::CreationContext<'_>, launch: Launch) -> App {
+        let screenshot = launch.screenshot.clone();
+        let open_local = launch.open_local;
+        let open_sessions = launch.open_sessions.clone();
+        let mut cfg = Config::load();
+        if launch.side.as_deref() == Some("hidden") {
+            cfg.settings.show_side_panel = false;
+        }
         crate::i18n::set(cfg.settings.language);
         crate::fonts::install(&cc.egui_ctx);
         theme::apply(&cc.egui_ctx, cfg.settings.dark);
@@ -160,16 +176,45 @@ impl App {
             show_scanner: false,
             show_help: false,
             show_about: false,
+            show_export: false,
+            export_passwords: false,
             scanner: PortScanner::default(),
             tunnel_runs: vec![],
             focus_term: false,
             confirm_close: None,
-            shot: screenshot.map(|path| Shot { path, frames: 0, requested: false }),
+            shot: screenshot.map(|path| Shot { path, frames: 0, requested: false, wait: launch.shot_delay.map(|s| Instant::now() + std::time::Duration::from_secs_f32(s)) }),
             toast: None,
             actions: vec![],
             clipboard: arboard::Clipboard::new().ok(),
             applied_dark: Some(dark),
+            capturing: launch.capturing(),
+            typist: demo::Typist::new(launch.typing.clone(), launch.type_delay.unwrap_or(2.5)),
+            recorder: launch.record.clone().map(|d| demo::Recorder::new(d, launch.seconds.unwrap_or(8.0), launch.fps.unwrap_or(15.0))),
         };
+        app.split = match launch.split.as_deref() {
+            Some("columns") | Some("cols") => SplitMode::Columns,
+            Some("rows") => SplitMode::Rows,
+            Some("grid") => SplitMode::Grid,
+            _ => SplitMode::Single,
+        };
+        app.multiexec = launch.multiexec;
+        app.side = match launch.side.as_deref() {
+            Some("files") => SideTab::Files,
+            Some("tools") => SideTab::Tools,
+            Some("macros") => SideTab::Macros,
+            _ => SideTab::Sessions,
+        };
+        for w in &launch.show {
+            match w.as_str() {
+                "about" => app.show_about = true,
+                "settings" => app.show_settings = true,
+                "tunnels" => app.show_tunnels = true,
+                "help" => app.show_help = true,
+                "scanner" => app.show_scanner = true,
+                "export" => app.show_export = true,
+                _ => {}
+            }
+        }
         if open_local {
             app.actions.push(Action::NewLocal(app.cfg.settings.default_shell));
         }
@@ -180,7 +225,7 @@ impl App {
                 None => app.notify(crate::i18n::f(tr("Session \"{}\" not found"), &[&name])),
             }
         }
-        if app.shot.is_none() {
+        if !app.capturing {
             let auto: Vec<u64> = app.cfg.tunnels.iter().filter(|t| t.autostart).map(|t| t.id).collect();
             for id in auto {
                 app.start_tunnel(id, &cc.egui_ctx);
@@ -190,11 +235,45 @@ impl App {
     }
 
     fn save(&mut self) {
-        if self.shot.is_some() {
+        if self.capturing {
             return;
         }
         if let Err(e) = self.cfg.save() {
             self.notify(crate::i18n::f(tr("Could not save settings: {}"), &[&e]));
+        }
+    }
+
+    fn open_settings_folder(&mut self) {
+        if let Some(p) = Config::path().parent() {
+            let _ = std::fs::create_dir_all(p);
+            open_folder(p);
+        }
+    }
+
+    fn export_sessions(&mut self) {
+        let name = format!("rustterm-sessoes-{}.json", chrono::Local::now().format("%Y-%m-%d"));
+        let Some(path) = rfd::FileDialog::new().set_file_name(&name).add_filter("RustTerm", &["json"]).save_file() else { return };
+        match self.cfg.export_to(&path, self.export_passwords) {
+            Ok(n) => self.notify(crate::i18n::f(tr("{} sessions exported to {}"), &[&n, &path.display()])),
+            Err(e) => self.notify(crate::i18n::f(tr("Could not export: {}"), &[&e])),
+        }
+    }
+
+    fn import_sessions(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("RustTerm", &["json"]).pick_file() else { return };
+        match self.cfg.import_from(&path) {
+            Ok(r) => {
+                self.save();
+                let mut msg = crate::i18n::f(tr("Imported {} sessions, {} tunnels and {} macros"), &[&r.sessions, &r.tunnels, &r.macros]);
+                if r.skipped > 0 {
+                    msg.push_str(&crate::i18n::f(tr(" ({} already here were skipped)"), &[&r.skipped]));
+                }
+                if r.missing_keys > 0 {
+                    msg.push_str(&crate::i18n::f(tr(". {} use a key file that is not on this computer: copy your .ssh folder too"), &[&r.missing_keys]));
+                }
+                self.notify(msg);
+            }
+            Err(e) => self.notify(crate::i18n::f(tr("Could not import: {}"), &[&e])),
         }
     }
 
@@ -352,11 +431,29 @@ impl App {
             }
             let _ = image::save_buffer(&shot.path, &bytes, w as u32, h as u32, image::ColorType::Rgba8);
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        } else if shot.frames >= 120 && !shot.requested {
+        } else if !shot.requested && shot.wait.map_or(shot.frames >= 120, |t| Instant::now() >= t) {
             shot.requested = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot);
-        } else if shot.frames > 900 {
+        } else if shot.wait.is_none() && shot.frames > 900 {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    fn handle_demo(&mut self, ctx: &egui::Context) {
+        if let Some(rec) = &mut self.recorder {
+            if rec.tick(ctx) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+        if self.typist.is_some() {
+            ctx.request_repaint();
+            let on_terminal = matches!(self.tabs.get(self.active).map(|t| &t.kind), Some(TabKind::Term { .. }));
+            if on_terminal {
+                if let Some(keys) = self.typist.as_mut().and_then(|t| t.tick()) {
+                    let active = self.active;
+                    self.write_to_terminals(active, keys.as_bytes(), None);
+                }
+            }
         }
     }
 
@@ -515,6 +612,18 @@ impl App {
                     self.actions.push(Action::NewSession);
                     ui.close_menu();
                 }
+                if ui.button(tr("⬆  Export sessions…")).on_hover_text(tr("Save your sessions to a file to use on another computer")).clicked() {
+                    self.show_export = true;
+                    ui.close_menu();
+                }
+                if ui.button(tr("⬇  Import sessions…")).on_hover_text(tr("Add the sessions from a file exported on another computer")).clicked() {
+                    self.import_sessions();
+                    ui.close_menu();
+                }
+                if ui.button(tr("🗁  Open settings folder")).clicked() {
+                    self.open_settings_folder();
+                    ui.close_menu();
+                }
                 ui.separator();
                 let mut sessions = self.cfg.sessions.clone();
                 sessions.sort_by_key(|s| -s.last_used);
@@ -645,21 +754,30 @@ impl App {
             }
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                // On a narrow window the quick-connect box shrinks, then hides,
+                // instead of covering the toolbar buttons.
+                let room = ui.available_width() - 8.0;
+                if room < 190.0 {
+                    return;
+                }
                 ui.add_space(8.0);
                 let go = egui::Button::new(RichText::new(tr("Connect")).strong().color(Color32::WHITE)).fill(ACCENT);
                 if ui.add(go).clicked() {
                     self.quick_connect();
                 }
+                let field = (room - 120.0).min(240.0);
                 let te = ui.add(
                     egui::TextEdit::singleline(&mut self.quick)
                         .hint_text(tr("Quick connect: user@host:port"))
-                        .desired_width(240.0)
+                        .desired_width(field)
                         .margin(vec2(8.0, 5.0)),
                 );
                 if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     self.quick_connect();
                 }
-                ui.label(RichText::new("🖧").size(16.0).color(theme::muted(dark)));
+                if room > field + 130.0 {
+                    ui.label(RichText::new("🖧").size(16.0).color(theme::muted(dark)));
+                }
             });
         });
     }
@@ -1071,6 +1189,7 @@ impl eframe::App for App {
             self.applied_dark = Some(self.cfg.settings.dark);
         }
         self.handle_screenshot(ctx);
+        self.handle_demo(ctx);
         self.handle_shortcuts(ctx);
         self.poll_sftp();
         self.handle_dropped_files(ctx);

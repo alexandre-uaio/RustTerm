@@ -1,7 +1,10 @@
 # Builds RustTerm for Windows, Linux and macOS on GitHub's computers.
 # - Every push and every manual run ("Run workflow" in the Actions tab) leaves
-#   the three files under "Artifacts" on the run's page.
-# - Pushing a tag such as v0.2.0 also publishes them as a Release.
+#   the files under "Artifacts" on the run's page.
+# - Pushing a tag such as v1.0.1 also publishes them as a Release:
+#     Windows  RustTerm-Setup-windows-x64.exe, RustTerm-portable-windows-x64.zip
+#     Linux    RustTerm-linux-amd64.deb (Ubuntu, Debian and derivatives), RustTerm-linux-x86_64.tar.gz
+#     macOS    RustTerm-macos.dmg
 name: Build
 
 on:
@@ -22,7 +25,9 @@ jobs:
         include:
           - name: linux
             os: ubuntu-22.04
-            file: dist/RustTerm-linux-x86_64.tar.gz
+            file: |
+              dist/RustTerm-linux-amd64.deb
+              dist/RustTerm-linux-x86_64.tar.gz
           - name: macos
             os: macos-14
             file: dist/RustTerm-macos.dmg
@@ -41,7 +46,12 @@ jobs:
 
       - name: Build (Linux)
         if: matrix.name == 'linux'
-        run: bash packaging/build-linux.sh
+        run: |
+          bash packaging/build-linux.sh
+          SKIP_DEPS=1 bash packaging/build-deb.sh
+          # Check that the package installs and the program starts its version check
+          sudo apt-get install -y ./dist/RustTerm-linux-amd64.deb
+          rustterm --version
 
       - name: Build (macOS)
         if: matrix.name == 'macos'

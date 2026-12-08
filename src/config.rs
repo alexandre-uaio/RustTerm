@@ -485,4 +485,121 @@ impl Config {
     pub fn session(&self, id: u64) -> Option<&Session> {
         self.sessions.iter().find(|s| s.id == id)
     }
+
+    /// Writes sessions, tunnels, macros and preferences to a file that can be
+    /// imported on another computer. Saved passwords are left out unless asked.
+    pub fn export_to(&self, path: &std::path::Path, include_passwords: bool) -> Result<usize, String> {
+        let mut copy = self.clone();
+        if !include_passwords {
+            copy.sessions.iter_mut().for_each(|s| s.password.clear());
+            copy.tunnels.iter_mut().for_each(|t| t.password.clear());
+        }
+        let s = serde_json::to_string_pretty(&copy).map_err(|e| e.to_string())?;
+        std::fs::write(path, s).map_err(|e| e.to_string())?;
+        Ok(copy.sessions.len())
+    }
+
+    /// Adds the sessions, tunnels and macros of an exported file (or another
+    /// computer's config.json) to these. Ones already here are skipped;
+    /// preferences are kept as they are.
+    pub fn import_from(&mut self, path: &std::path::Path) -> Result<ImportReport, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let other: Config = serde_json::from_str(&text).map_err(|_| crate::i18n::tr("This is not a RustTerm settings file.").to_string())?;
+        Ok(self.merge(other))
+    }
+
+    pub fn merge(&mut self, other: Config) -> ImportReport {
+        let mut r = ImportReport::default();
+        let same_session = |a: &Session, b: &Session| {
+            a.kind == b.kind
+                && a.name.trim().eq_ignore_ascii_case(b.name.trim())
+                && a.host.trim().eq_ignore_ascii_case(b.host.trim())
+                && a.user.trim() == b.user.trim()
+                && a.port == b.port
+                && a.shell == b.shell
+                && a.command.trim() == b.command.trim()
+        };
+        for mut s in other.sessions {
+            if self.sessions.iter().any(|x| same_session(x, &s)) {
+                r.skipped += 1;
+                continue;
+            }
+            if !s.key_path.trim().is_empty() && !std::path::Path::new(s.key_path.trim()).exists() {
+                r.missing_keys += 1;
+            }
+            s.id = self.new_id();
+            self.sessions.push(s);
+            r.sessions += 1;
+        }
+        for mut t in other.tunnels {
+            let dup = self.tunnels.iter().any(|x| {
+                x.kind == t.kind && x.listen_port == t.listen_port && x.ssh_host.eq_ignore_ascii_case(&t.ssh_host) && x.dest_host == t.dest_host && x.dest_port == t.dest_port
+            });
+            if dup {
+                r.skipped += 1;
+                continue;
+            }
+            t.id = self.new_id();
+            self.tunnels.push(t);
+            r.tunnels += 1;
+        }
+        for m in other.macros {
+            if self.macros.iter().any(|x| x.name == m.name && x.text == m.text) {
+                continue;
+            }
+            self.macros.push(m);
+            r.macros += 1;
+        }
+        r
+    }
+}
+
+#[derive(Default, Debug, PartialEq)]
+pub struct ImportReport {
+    pub sessions: usize,
+    pub tunnels: usize,
+    pub macros: usize,
+    pub skipped: usize,
+    /// Imported sessions whose private key file isn't on this computer.
+    pub missing_keys: usize,
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::*;
+
+    #[test]
+    fn merge_adds_new_and_skips_existing() {
+        let mut here = Config::default();
+        let local_count = here.sessions.len();
+        let mut there = Config::default();
+        there.sessions.push(Session { id: 99, name: "Web".into(), host: "web.example.com".into(), user: "deploy".into(), ..Default::default() });
+        there.sessions.push(Session { id: 1, name: "Pi".into(), host: "10.0.0.5".into(), key_path: "Z:/nowhere/id_ed25519".into(), ..Default::default() });
+        there.tunnels.push(TunnelDef { id: 7, name: "DB".into(), listen_port: 5433, ssh_host: "db".into(), ..Default::default() });
+        let r = here.merge(there.clone());
+        assert_eq!(r.sessions, 2);
+        assert_eq!(r.tunnels, 1);
+        assert_eq!(r.skipped, local_count, "the starter sessions exist on both sides");
+        assert_eq!(r.missing_keys, 1);
+        let mut ids: Vec<u64> = here.sessions.iter().map(|s| s.id).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), here.sessions.len(), "ids stay unique");
+        // Importing the same file again adds nothing.
+        let again = here.merge(there);
+        assert_eq!((again.sessions, again.tunnels), (0, 0));
+    }
+
+    #[test]
+    fn export_leaves_passwords_out() {
+        let mut c = Config::default();
+        c.sessions.push(Session { name: "S".into(), host: "h".into(), password: "secret".into(), ..Default::default() });
+        let p = std::env::temp_dir().join(format!("rustterm-export-{}.json", std::process::id()));
+        c.export_to(&p, false).unwrap();
+        let text = std::fs::read_to_string(&p).unwrap();
+        assert!(!text.contains("secret"));
+        c.export_to(&p, true).unwrap();
+        assert!(std::fs::read_to_string(&p).unwrap().contains("secret"));
+        let _ = std::fs::remove_file(&p);
+    }
 }

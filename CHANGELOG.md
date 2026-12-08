@@ -1,5 +1,16 @@
 # Novidades
 
+## 1.0.1 — dezembro de 2026
+
+- **Levar as sessões para outro computador:** novos itens *Sessões › Exportar sessões…* e *Importar sessões…*.
+  - A exportação leva sessões, túneis, macros e preferências.
+  - As senhas só vão junto se você escolher.
+  - Na importação, as sessões repetidas são ignoradas, e o programa avisa quando falta o arquivo de uma chave SSH.
+- **Onde ficam minhas configurações:** a janela *Configurações* mostra o caminho do arquivo, com botões para abrir a pasta, exportar e importar.
+- **Pacote .deb para Linux:** instalação com dois cliques no Ubuntu, Debian, Linux Mint, Pop!_OS, Zorin e outros derivados. O RustTerm aparece no menu de aplicativos e na loja de programas.
+- **Correção:** em janelas estreitas, a caixa de *Conexão rápida* diminui ou some em vez de cobrir os botões da barra de ferramentas.
+- **Modo de demonstração** para gravar vídeos e tirar fotos do programa, usado no material de divulgação. As opções `--record`, `--type-file`, `--split`, `--show` e outras estão no manual.
+
 ## 1.0.0 — dezembro de 2026
 
 Primeira versão pública.

@@ -14,6 +14,10 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/alexandre-uaio/RustTerm/releases/latest/download/RustTerm-portable-windows-x64.zip">Versão portátil (.zip)</a>
   &nbsp;·&nbsp;
+  <a href="https://github.com/alexandre-uaio/RustTerm/releases/latest/download/RustTerm-linux-amd64.deb"><b>⬇ Ubuntu / Debian (.deb)</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/alexandre-uaio/RustTerm/releases/latest/download/RustTerm-macos.dmg">macOS (.dmg)</a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/alexandre-uaio/RustTerm/releases">Todas as versões</a>
   &nbsp;·&nbsp;
   <a href="docs/MANUAL.md">Manual</a>
@@ -31,7 +35,9 @@
 - **Ferramentas**: verificador de portas abertas, ping, gerador de chaves SSH e **macros** (textos e comandos prontos para enviar com um clique).
 - **Temas de cores** (Midnight, Solarized, Ocean e Paper), modo claro e escuro, e tamanho de fonte ajustável.
 - **Português do Brasil e inglês**, com troca pelo menu *Configurações › Idioma*.
+- **Exportar e importar sessões**: leve suas sessões, túneis e macros para outro computador em um arquivo (menu *Sessões*).
 - **Modo portátil**: leve a pasta num pendrive com as sessões junto.
+- **Windows, Linux e macOS**: instalador para Windows, pacote `.deb` para Ubuntu/Debian e `.dmg` para Mac.
 
 ![Terminal aberto no RustTerm](docs/images/terminal.png)
 
@@ -54,9 +60,26 @@ Baixe o **[.zip portátil](https://github.com/alexandre-uaio/RustTerm/releases/l
 - Windows 10 (versão 1809 ou mais nova) ou Windows 11, 64 bits.
 - As sessões SSH usam o cliente OpenSSH que já vem com o Windows. Se ele não estiver instalado, ative-o em *Configurações › Aplicativos › Recursos opcionais › Cliente OpenSSH*.
 
-## Linux e macOS
+## Instalação no Linux (Ubuntu, Debian, Mint e derivados)
 
-O mesmo código compila para Linux e macOS. Veja **[COMPILAR.md](COMPILAR.md)**. As versões para esses sistemas também são geradas automaticamente pelo GitHub Actions a cada nova versão.
+1. Baixe o **[pacote .deb](https://github.com/alexandre-uaio/RustTerm/releases/latest/download/RustTerm-linux-amd64.deb)**.
+2. Clique duas vezes nele e escolha **Instalar**. Também dá pelo terminal:
+   ```bash
+   sudo apt install ./RustTerm-linux-amd64.deb
+   ```
+3. O RustTerm aparece no menu de aplicativos. Para remover: `sudo apt remove rustterm`.
+
+Funciona no Ubuntu 22.04 ou mais novo, no Debian 12 ou mais novo e nos derivados: Linux Mint 21+, Pop!_OS, Zorin, elementary OS e outros.
+
+Em outras distribuições, use o **[.tar.gz](https://github.com/alexandre-uaio/RustTerm/releases/latest/download/RustTerm-linux-x86_64.tar.gz)**: extraia e rode `./install.sh`.
+
+## Instalação no macOS
+
+Baixe o **[.dmg](https://github.com/alexandre-uaio/RustTerm/releases/latest/download/RustTerm-macos.dmg)** e arraste o RustTerm para *Aplicativos*. Funciona em Macs Intel e Apple Silicon.
+
+Na primeira vez, clique com o botão direito em **RustTerm › Abrir**, porque o app não tem assinatura paga da Apple.
+
+Para compilar você mesmo em qualquer sistema, veja **[COMPILAR.md](COMPILAR.md)**.
 
 ## Compilar a partir do código
 
@@ -66,6 +89,8 @@ Você precisa do [Rust](https://rustup.rs) instalado.
 cargo run --release                                                  # abre o programa
 powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1  # gera o instalador e o .zip em dist\
 ```
+
+No Linux: `bash packaging/build-deb.sh` gera o pacote `.deb` em `dist/`.
 
 ## Documentação
 

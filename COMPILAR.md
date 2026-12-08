@@ -26,13 +26,15 @@ os computadores gratuitos do GitHub para gerar as três versões de uma vez.
 4. No site do repositório, abra a aba **Actions**. A compilação começa sozinha
    e leva uns 10–15 minutos.
 5. Ao terminar, abra a execução e baixe, em **Artifacts**:
-   - `RustTerm-windows` → `RustTerm-windows-x86_64.zip`
-   - `RustTerm-linux` → `RustTerm-linux-x86_64.tar.gz`
+   - `RustTerm-windows` → `RustTerm-Setup-windows-x64.exe` (instalador) e `RustTerm-portable-windows-x64.zip`
+   - `RustTerm-linux` → `RustTerm-linux-amd64.deb` (Ubuntu, Debian e derivados) e `RustTerm-linux-x86_64.tar.gz`
    - `RustTerm-macos` → `RustTerm-macos.dmg` (funciona em Macs Intel e Apple Silicon)
 
-**Para publicar uma versão oficial:** crie uma *tag* começando com `v`
-(por exemplo `git tag v0.2.0` e `git push --tags`). Os três arquivos aparecem
-automaticamente na página **Releases** do repositório.
+**Para publicar uma versão oficial:** mude a versão em `Cargo.toml` e
+`installer/Cargo.toml`, atualize `CHANGELOG.md` e `packaging/release-notes.md`
+e rode `publicar.ps1` (ou clique duas vezes em **Publicar no GitHub**). O script
+cria a *tag* `vX.Y.Z`, e todos os arquivos aparecem sozinhos na página
+**Releases** do repositório.
 
 ---
 
@@ -44,6 +46,11 @@ automaticamente na página **Releases** do repositório.
    (o script instala as bibliotecas necessárias e pede sua senha uma vez)
 3. O resultado fica em `dist/RustTerm-linux-x86_64.tar.gz`. Para instalar:
    descompacte e rode `./install.sh` — o RustTerm aparece no menu de aplicativos.
+4. **Pacote .deb** (Ubuntu, Debian, Mint, Pop!_OS…): `bash packaging/build-deb.sh`.
+   - O pacote fica em `dist/RustTerm-linux-amd64.deb`.
+   - Para instalar: `sudo apt install ./dist/RustTerm-linux-amd64.deb`.
+   - Ele coloca o programa em `/usr/bin/rustterm`, com ícone, atalho no menu e descrição para a loja de programas.
+   - Um `.deb` compilado no Ubuntu 22.04 funciona do 22.04 em diante e no Debian 12+.
 
 Em outras distribuições (Fedora, Arch…), instale antes os pacotes equivalentes
 a `libxkbcommon-dev`, `libgl1-mesa-dev`, `libxcb*-dev` e `libwayland-dev` e rode
@@ -63,7 +70,7 @@ a `libxkbcommon-dev`, `libgl1-mesa-dev`, `libxcb*-dev` e `libwayland-dev` e rode
 ### Windows
 Na pasta do projeto:
 `powershell -ExecutionPolicy Bypass -File packaging\build-windows.ps1`
-O resultado fica em `dist\RustTerm-windows-x86_64.zip`.
+O resultado fica em `dist\`: o instalador `RustTerm-Setup-windows-x64.exe` e a versão portátil `RustTerm-portable-windows-x64.zip`.
 
 ---
 

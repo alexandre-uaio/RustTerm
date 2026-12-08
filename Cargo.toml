@@ -1,6 +1,6 @@
 [package]
 name = "rustterm"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Modern tabbed terminal, SSH and SFTP toolbox"
 authors = ["Alexandre Souza <alexandre@uaio.com.br>"]
@@ -10,7 +10,7 @@ repository = "https://github.com/alexandre-uaio/RustTerm"
 build = "build.rs"
 
 [workspace]
-members = [".", "installer"]
+members = [".", "installer", "promo"]
 default-members = ["."]
 
 [[bin]]

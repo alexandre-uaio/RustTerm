@@ -1,6 +1,6 @@
 # Manual do RustTerm
 
-Versão 1.0.0 · [Página do projeto](https://github.com/alexandre-uaio/RustTerm) · [www.uaio.com.br](https://www.uaio.com.br)
+Versão 1.0.1 · [Página do projeto](https://github.com/alexandre-uaio/RustTerm) · [www.uaio.com.br](https://www.uaio.com.br)
 
 O RustTerm reúne numa janela só os terminais do seu computador, as conexões SSH com servidores, a troca de arquivos com eles (SFTP) e os túneis SSH.
 
@@ -49,6 +49,25 @@ RustTerm-Setup-windows-x64.exe --silent [--dir "C:\Pasta"] [--no-desktop]
 ```
 
 > Se o Windows SmartScreen avisar “O Windows protegeu o computador”, clique em **Mais informações › Executar assim mesmo**. O aviso aparece porque o programa ainda não tem assinatura digital paga.
+
+**Linux: Ubuntu, Debian, Linux Mint, Pop!_OS, Zorin e outros derivados**
+
+- Baixe `RustTerm-linux-amd64.deb` e clique duas vezes nele para abrir a loja de programas, depois em **Instalar**.
+- Também dá pelo terminal:
+  ```bash
+  sudo apt install ./RustTerm-linux-amd64.deb
+  ```
+- O RustTerm aparece no menu de aplicativos.
+- Para atualizar, instale o `.deb` da versão nova por cima. Para remover: `sudo apt remove rustterm`.
+- Funciona no Ubuntu 22.04+, no Debian 12+ e nos derivados (computadores de 64 bits, Intel/AMD).
+- O terminal local usa o seu shell de sempre (bash, zsh…), e o SSH usa o `ssh` do sistema (pacote `openssh-client`, já instalado na maioria das distribuições).
+
+**Outras distribuições Linux:** baixe `RustTerm-linux-x86_64.tar.gz`, extraia e rode `./install.sh`. O programa é instalado só para o seu usuário.
+
+**macOS (Intel e Apple Silicon):**
+
+- Abra o `RustTerm-macos.dmg` e arraste o **RustTerm** para **Aplicativos**.
+- Na primeira vez, clique com o botão direito em **RustTerm › Abrir** e confirme.
 
 ## 2. Conhecendo a janela
 
@@ -163,6 +182,7 @@ Abra **Configurações** na barra de ferramentas:
 - **Linhas de histórico** guardadas por terminal.
 - **Copiar o texto assim que for selecionado** e **Colar com o botão direito**.
 - **Perguntar antes de fechar um terminal em execução**.
+- No fim da janela aparece **onde ficam suas sessões e configurações**, com os botões **Abrir pasta**, **Exportar…** e **Importar…** (veja a [seção 12](#12-onde-ficam-suas-configurações)).
 
 ## 11. Atalhos de teclado
 
@@ -187,7 +207,18 @@ Abra **Configurações** na barra de ferramentas:
 | macOS | `~/Library/Application Support/RustTerm/config.json` |
 | Personalizado | Defina a variável de ambiente `RUSTTERM_CONFIG` com o caminho do arquivo |
 
-Para fazer backup das sessões, copie esse arquivo.
+O caminho exato aparece no fim da janela **Configurações**, com um botão para abrir a pasta.
+
+**Levar as sessões para outro computador:**
+
+1. No computador antigo, use **Sessões › Exportar sessões…** e salve o arquivo, por exemplo num pendrive ou na nuvem.
+2. No computador novo, use **Sessões › Importar sessões…** e escolha esse arquivo.
+   - As sessões, os túneis e os macros são somados aos que já existem; os repetidos são ignorados.
+   - As suas preferências do computador novo não mudam.
+3. As senhas salvas só vão junto se você marcar **Incluir as senhas salvas** ao exportar.
+4. Se as sessões usam chave SSH, copie também a pasta `.ssh` (fica em `C:\Users\<você>\.ssh`). O próprio RustTerm avisa quando falta uma chave.
+
+Para fazer backup, use a exportação ou copie o arquivo acima.
 
 > **Atenção:** senhas salvas em sessões ficam nesse arquivo sem criptografia. Prefira chaves SSH.
 
@@ -198,6 +229,23 @@ RustTerm.exe --local                 abre direto um terminal local
 RustTerm.exe --session "Servidor web" abre uma sessão salva (pode repetir)
 RustTerm.exe --version               mostra a versão
 ```
+
+No Linux e no macOS o comando é `rustterm`, com as mesmas opções.
+
+**Modo de demonstração** (para gravar vídeos e tirar fotos do programa):
+
+| Opção | O que faz |
+|---|---|
+| `--split columns`, `rows` ou `grid` | Começa com 2 ou 4 terminais na tela |
+| `--multiexec` | Começa com o MultiExec ligado |
+| `--show about`, `settings`, `tunnels`, `help`, `scanner` ou `export` | Abre essa janela ao iniciar |
+| `--side sessions`, `files`, `tools`, `macros` ou `hidden` | Escolhe o painel lateral, ou esconde o painel |
+| `--type-file comandos.txt` | Digita cada linha do arquivo no terminal, como uma pessoa, e aperta Enter |
+| `--screenshot foto.png` e `--shot-delay 10` | Tira uma foto da janela, esperando 10 segundos antes, e fecha |
+| `--record pasta --seconds 20 --fps 15` | Grava a janela como uma sequência de imagens |
+| `--size 820x1060` | Tamanho da janela |
+
+Nesse modo nada é salvo nas suas configurações. Para usar sessões de exemplo em vez das suas, aponte `RUSTTERM_CONFIG` para outro arquivo.
 
 ## 14. Problemas comuns
 

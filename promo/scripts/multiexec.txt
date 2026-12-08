@@ -1,0 +1,3 @@
+echo Um comando, quatro terminais!
+ver
+ping -n 3 127.0.0.1

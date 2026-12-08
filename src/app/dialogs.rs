@@ -4,8 +4,8 @@
 use egui::{vec2, Align2, Color32, RichText, Sense};
 
 use super::{Action, App};
-use crate::config::{LocalShell, Session, SessionKind, TunnelDef, TunnelKind};
-use crate::theme::{self, Scheme, SchemeName, ACCENT, GREEN, RED};
+use crate::config::{Config, LocalShell, Session, SessionKind, TunnelDef, TunnelKind};
+use crate::theme::{self, Scheme, SchemeName, ACCENT, GREEN, ORANGE, RED};
 use crate::tools::service_name;
 use crate::i18n::tr;
 
@@ -19,6 +19,7 @@ impl App {
         self.macro_dialog(ctx);
         self.help_dialog(ctx);
         self.about_dialog(ctx);
+        self.export_dialog(ctx);
         self.close_dialog(ctx);
         self.tunnel_consoles(ctx);
     }
@@ -200,6 +201,8 @@ impl App {
         }
         let mut open = true;
         let mut changed = false;
+        let (mut want_folder, mut want_export, mut want_import) = (false, false, false);
+        let file = Config::path().display().to_string();
         let st = &mut self.cfg.settings;
         egui::Window::new(tr("Preferences")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).show(ctx, |ui| {
             egui::Grid::new("settings_grid").num_columns(2).spacing([16.0, 10.0]).show(ui, |ui| {
@@ -246,11 +249,66 @@ impl App {
             changed |= ui.checkbox(&mut st.confirm_close, tr("Ask before closing a running terminal")).changed();
             ui.add_space(6.0);
             ui.label(RichText::new(tr("History lines apply to terminals opened from now on.")).size(11.0).color(theme::muted(st.dark)));
+            ui.separator();
+            ui.label(RichText::new(tr("Your sessions and settings are saved in:")).strong());
+            ui.add(egui::Label::new(RichText::new(&file).monospace().size(11.5)).wrap(true));
+            ui.horizontal(|ui| {
+                want_folder = ui.button(tr("🗁 Open folder")).clicked();
+                want_export = ui.button(tr("⬆ Export…")).clicked();
+                want_import = ui.button(tr("⬇ Import…")).clicked();
+            });
+            ui.label(RichText::new(tr("To use them on another computer, export here and import there.")).size(11.0).color(theme::muted(st.dark)));
         });
         if changed {
             self.save();
         }
         self.show_settings = open;
+        if want_folder {
+            self.open_settings_folder();
+        }
+        if want_export {
+            self.show_export = true;
+        }
+        if want_import {
+            self.import_sessions();
+        }
+    }
+
+    fn export_dialog(&mut self, ctx: &egui::Context) {
+        if !self.show_export {
+            return;
+        }
+        let mut open = true;
+        let mut go = false;
+        let mut cancel = false;
+        let muted = theme::muted(self.cfg.settings.dark);
+        egui::Window::new(tr("Export sessions"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(440.0)
+            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                ui.label(crate::i18n::f(
+                    tr("Saves your {} sessions, {} tunnels, macros and preferences to one file. On the other computer, open RustTerm and use Sessions › Import sessions."),
+                    &[&self.cfg.sessions.len(), &self.cfg.tunnels.len()],
+                ));
+                ui.add_space(8.0);
+                ui.checkbox(&mut self.export_passwords, tr("Include saved passwords"));
+                if self.export_passwords {
+                    ui.label(RichText::new(tr("⚠ Passwords are written to the file as plain text. Keep it safe and delete it after importing.")).size(12.0).color(ORANGE));
+                }
+                ui.label(RichText::new(tr("Private key files are not copied: also copy your .ssh folder if your sessions use keys.")).size(12.0).color(muted));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    go = ui.add(egui::Button::new(RichText::new(tr("⬆ Export…")).color(Color32::WHITE)).fill(ACCENT)).clicked();
+                    cancel = ui.button(tr("Cancel")).clicked();
+                });
+            });
+        self.show_export = open && !go && !cancel;
+        if go {
+            self.export_sessions();
+        }
     }
 
     fn tunnels_dialog(&mut self, ctx: &egui::Context) {

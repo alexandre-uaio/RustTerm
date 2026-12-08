@@ -45,7 +45,15 @@ sed "s/__VERSION__/${VERSION}/g" packaging/Info.plist > "$APP/Contents/Info.plis
 codesign --force --deep --sign - "$APP"
 
 echo "==> Making the disk image"
-hdiutil create -volname RustTerm -srcfolder "$APP" -ov -format UDZO dist/RustTerm-macos.dmg
+# The image shows the app next to a shortcut to Applications, so installing is a drag.
+STAGE="dist/dmg-stage"
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+rm -f dist/RustTerm-macos.dmg
+hdiutil create -volname "RustTerm ${VERSION}" -srcfolder "$STAGE" -ov -format UDZO dist/RustTerm-macos.dmg
+rm -rf "$STAGE"
 echo "==> Done: dist/RustTerm-macos.dmg"
 echo "    The app isn't signed with an Apple developer certificate: the first time,"
 echo "    right-click RustTerm.app and choose Open."

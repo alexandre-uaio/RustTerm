@@ -1,0 +1,3 @@
+Write-Host "Ola! Bem-vindo ao RustTerm" -f Cyan
+1..6|%{Write-Host ("█"*($_*8)) -f (@("Red","Yellow","Green","Cyan","Blue","Magenta")[$_-1])}
+Get-Date -Format "dd/MM/yyyy HH:mm"

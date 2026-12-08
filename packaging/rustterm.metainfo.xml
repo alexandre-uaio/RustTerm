@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>br.com.uaio.rustterm</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>RustTerm</name>
+  <summary>Terminals, SSH, SFTP and tunnels in one window</summary>
+  <summary xml:lang="pt-BR">Terminais, SSH, SFTP e túneis em uma só janela</summary>
+  <developer id="br.com.uaio">
+    <name>Alexandre Souza</name>
+  </developer>
+  <description>
+    <p>RustTerm is a fast tabbed terminal and SSH toolbox written in Rust.</p>
+    <ul>
+      <li>Local terminals in tabs, split view and MultiExec</li>
+      <li>Saved SSH sessions in folders, with quick connect</li>
+      <li>Remote file browser (SFTP) with upload, download and editing</li>
+      <li>Local, remote and SOCKS SSH tunnels</li>
+      <li>Port scanner, SSH key generator and macros</li>
+    </ul>
+    <p xml:lang="pt-BR">O RustTerm é um terminal com abas e caixa de ferramentas SSH, rápido e feito em Rust.</p>
+  </description>
+  <launchable type="desktop-id">rustterm.desktop</launchable>
+  <url type="homepage">https://github.com/alexandre-uaio/RustTerm</url>
+  <url type="bugtracker">https://github.com/alexandre-uaio/RustTerm/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/alexandre-uaio/RustTerm/main/docs/images/inicio.png</image>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/alexandre-uaio/RustTerm/main/docs/images/terminal.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="__VERSION__" date="__DATE__"/>
+  </releases>
+</component>
