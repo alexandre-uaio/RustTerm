@@ -310,7 +310,7 @@ impl Terminal {
         rect: Rect,
         id: egui::Id,
         scheme: &Scheme,
-        font_size: f32,
+        look: &Look,
         copy_on_select: bool,
         paste_on_right_click: bool,
         want_focus: bool,
@@ -332,8 +332,11 @@ impl Terminal {
             });
         }
 
-        let font = FontId::monospace(font_size);
-        let (cw, ch) = cell_size(ui.ctx(), &font);
+        let font = look.font.clone();
+        let (cw, row_h) = cell_size(ui.ctx(), &font);
+        // Line spacing changes the cell height; the text stays centred in it.
+        let ch = (row_h * look.line_spacing.clamp(0.7, 2.0)).round().max(4.0);
+        let text_dy = ((ch - row_h) / 2.0).round();
         let pad = 6.0;
         let cols = (((rect.width() - pad * 2.0) / cw).floor() as i32).clamp(10, 1000) as u16;
         let rows = (((rect.height() - pad * 2.0) / ch).floor() as i32).clamp(3, 500) as u16;
@@ -455,7 +458,7 @@ impl Terminal {
                     return;
                 }
                 let pos = Pos2::new(origin.x + col as f32 * cw, y);
-                painter.text(pos, egui::Align2::LEFT_TOP, run.as_str(), font.clone(), fg);
+                painter.text(pos + Vec2::new(0.0, text_dy), egui::Align2::LEFT_TOP, run.as_str(), font.clone(), fg);
                 if ul {
                     let w = run.chars().count() as f32 * cw;
                     painter.line_segment(
@@ -478,6 +481,8 @@ impl Terminal {
                 let selected = sel.map_or(false, |(a, b)| (r, c) >= a && (r, c) <= b);
                 if selected {
                     bg = scheme.selection;
+                } else if look.readable && bg != scheme.bg {
+                    fg = crate::theme::readable_on(fg, bg);
                 }
                 let x = origin.x + c as f32 * cw;
                 let w = if cell.is_wide() { cw * 2.0 } else { cw };
@@ -516,7 +521,7 @@ impl Terminal {
                 painter.rect_filled(cur, 1.0, scheme.cursor);
                 let txt = screen.cell(cr, cc).map(|c| c.contents()).unwrap_or_default();
                 if !txt.trim().is_empty() {
-                    painter.text(cur.min, egui::Align2::LEFT_TOP, txt, font.clone(), scheme.bg);
+                    painter.text(cur.min + Vec2::new(0.0, text_dy), egui::Align2::LEFT_TOP, txt, font.clone(), scheme.bg);
                 }
             } else {
                 painter.rect_stroke(cur.shrink(0.5), 1.0, Stroke::new(1.0_f32, scheme.cursor));
@@ -539,6 +544,21 @@ impl Terminal {
 impl Drop for Terminal {
     fn drop(&mut self) {
         self.kill();
+    }
+}
+
+/// How terminal text is drawn: typeface and size, line spacing, and whether
+/// colours are adjusted for legibility.
+#[derive(Clone)]
+pub struct Look {
+    pub font: FontId,
+    pub line_spacing: f32,
+    pub readable: bool,
+}
+
+impl Look {
+    pub fn from_settings(s: &crate::config::Settings) -> Look {
+        Look { font: FontId::new(s.font_size, s.term_font.family()), line_spacing: s.line_spacing, readable: s.readable_colors }
     }
 }
 
@@ -797,7 +817,7 @@ mod tests {
             }, |ctx| {
                 egui::CentralPanel::default().show(ctx, |ui| {
                     let rect = ui.max_rect();
-                    t.ui(ui, rect, egui::Id::new("t"), &scheme, 14.0, true, true, false);
+                    t.ui(ui, rect, egui::Id::new("t"), &scheme, &Look { font: FontId::monospace(14.0), line_spacing: 1.0, readable: true }, true, true, false);
                 });
             });
         };

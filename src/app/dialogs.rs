@@ -20,6 +20,7 @@ impl App {
         self.help_dialog(ctx);
         self.about_dialog(ctx);
         self.export_dialog(ctx);
+        self.rename_tab_dialog(ctx);
         self.close_dialog(ctx);
         self.tunnel_consoles(ctx);
     }
@@ -232,6 +233,19 @@ impl App {
                 ui.label(tr("Text size"));
                 changed |= ui.add(egui::Slider::new(&mut st.font_size, 8.0..=28.0).step_by(1.0)).changed();
                 ui.end_row();
+                ui.label(tr("Terminal font"));
+                egui::ComboBox::from_id_source("termfont").selected_text(st.term_font.label()).show_ui(ui, |ui| {
+                    for f in crate::fonts::TermFont::ALL.into_iter().filter(|f| f.available()) {
+                        changed |= ui.selectable_value(&mut st.term_font, f, f.label()).changed();
+                    }
+                });
+                ui.end_row();
+                ui.label(tr("Line spacing"));
+                changed |= ui
+                    .add(egui::Slider::new(&mut st.line_spacing, 0.8..=1.6).step_by(0.05).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
+                    .on_hover_text(tr("Smaller values join the lines of drawings made with characters (banners, boxes)"))
+                    .changed();
+                ui.end_row();
                 ui.label(tr("Default terminal"));
                 egui::ComboBox::from_id_source("defshell").selected_text(st.default_shell.label()).show_ui(ui, |ui| {
                     for sh in LocalShell::all() {
@@ -247,6 +261,10 @@ impl App {
             changed |= ui.checkbox(&mut st.copy_on_select, tr("Copy text as soon as it is selected")).changed();
             changed |= ui.checkbox(&mut st.paste_on_right_click, tr("Paste with a right-click")).changed();
             changed |= ui.checkbox(&mut st.confirm_close, tr("Ask before closing a running terminal")).changed();
+            changed |= ui
+                .checkbox(&mut st.readable_colors, tr("Keep text readable on coloured backgrounds"))
+                .on_hover_text(tr("Shows the text in black or white when its colour would be hard to read on the background (for example folders listed by ls on green)"))
+                .changed();
             ui.add_space(6.0);
             ui.label(RichText::new(tr("History lines apply to terminals opened from now on.")).size(11.0).color(theme::muted(st.dark)));
             ui.separator();
@@ -271,6 +289,53 @@ impl App {
         }
         if want_import {
             self.import_sessions();
+        }
+    }
+
+    fn rename_tab_dialog(&mut self, ctx: &egui::Context) {
+        let Some((id, mut name)) = self.renaming.take() else { return };
+        let mut open = true;
+        let mut done = false;
+        let mut cancel = false;
+        let muted = theme::muted(self.cfg.settings.dark);
+        egui::Window::new(tr("Rename tab"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(360.0)
+            .anchor(Align2::CENTER_TOP, vec2(0.0, 120.0))
+            .show(ctx, |ui| {
+                let te = ui.add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY).hint_text(tr("Name for this tab")));
+                if !te.has_focus() && !te.lost_focus() {
+                    te.request_focus();
+                }
+                if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    done = true;
+                }
+                if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    cancel = true;
+                }
+                ui.label(RichText::new(tr("Leave it empty to go back to the automatic name.")).size(11.5).color(muted));
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui.add(egui::Button::new(RichText::new(tr("Save")).color(Color32::WHITE)).fill(ACCENT)).clicked() {
+                        done = true;
+                    }
+                    if ui.button(tr("Cancel")).clicked() {
+                        cancel = true;
+                    }
+                });
+            });
+        if done {
+            if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
+                let n = name.trim();
+                t.label = if n.is_empty() { None } else { Some(n.to_string()) };
+            }
+            self.focus_term = true;
+        } else if open && !cancel {
+            self.renaming = Some((id, name));
+        } else {
+            self.focus_term = true;
         }
     }
 
@@ -516,7 +581,7 @@ impl App {
                 .show(ctx, |ui| {
                     let size = vec2(ui.available_width().max(400.0), ui.available_height().max(220.0));
                     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-                    let out = r.term.ui(ui, rect, egui::Id::new(("tterm", r.def_id)), &scheme, 13.0, true, true, false);
+                    let out = r.term.ui(ui, rect, egui::Id::new(("tterm", r.def_id)), &scheme, &crate::terminal::Look { font: egui::FontId::new(13.0, self.cfg.settings.term_font.family()), ..crate::terminal::Look::from_settings(&self.cfg.settings) }, true, true, false);
                     typed = out.typed;
                     copied = out.copied;
                 });

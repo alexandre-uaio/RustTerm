@@ -17,6 +17,8 @@ Terminais, SSH, transferência de arquivos (SFTP) e túneis em uma só janela.
 - **Exportar e importar sessões** para levar tudo a outro computador (menu *Sessões*). As senhas só vão junto se você escolher.
 - A janela **Configurações** mostra onde ficam suas sessões, com botões para abrir a pasta, exportar e importar.
 - **Novo pacote .deb** para Ubuntu, Debian e derivados.
+- **Renomear abas** com dois cliques, para saber qual servidor está em cada uma.
+- **Texto legível sobre fundos coloridos**, como as pastas que o `ls` mostra em verde. Também dá para escolher a fonte do terminal, e os banners feitos com caracteres ficam contínuos. Há ainda o novo esquema de cores *Classic*.
 - Correção: a caixa de *Conexão rápida* não cobre mais os botões em janelas estreitas.
 
 ### O que o RustTerm faz

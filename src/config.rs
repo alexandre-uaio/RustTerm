@@ -367,6 +367,13 @@ pub struct Settings {
     pub confirm_close: bool,
     pub show_side_panel: bool,
     pub language: crate::i18n::Language,
+    /// Typeface of the terminal text.
+    pub term_font: crate::fonts::TermFont,
+    /// Height of a terminal line, relative to the font's normal line height.
+    pub line_spacing: f32,
+    /// Switch text to black or white when it would be hard to read on its
+    /// background colour (e.g. `ls` folders shown on green).
+    pub readable_colors: bool,
 }
 
 impl Default for Settings {
@@ -382,6 +389,9 @@ impl Default for Settings {
             confirm_close: true,
             show_side_panel: true,
             language: crate::i18n::Language::PortugueseBr,
+            term_font: crate::fonts::TermFont::Auto,
+            line_spacing: 1.0,
+            readable_colors: true,
         }
     }
 }

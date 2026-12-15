@@ -41,6 +41,37 @@ enum TabKind {
 struct Tab {
     id: u64,
     kind: TabKind,
+    /// Name the person gave this tab (replaces the automatic title).
+    label: Option<String>,
+}
+
+impl Tab {
+    /// The title shown on the tab and on split-pane headers.
+    fn title(&self) -> String {
+        if let Some(l) = &self.label {
+            return l.clone();
+        }
+        match &self.kind {
+            TabKind::Home => tr("Home").to_string(),
+            TabKind::Term { term, session, .. } => {
+                let live = term.title();
+                let name = session.display_name();
+                if live.is_empty() || live == name || live.len() > 40 {
+                    name
+                } else {
+                    format!("{} — {}", name, live)
+                }
+            }
+            TabKind::Editor { path, text, saved, .. } => {
+                let name = path.rsplit('/').next().unwrap_or(path).to_string();
+                if text != saved {
+                    format!("{} •", name)
+                } else {
+                    name
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -130,6 +161,8 @@ pub struct App {
     show_about: bool,
     show_export: bool,
     export_passwords: bool,
+    /// Tab being renamed and the name typed so far.
+    renaming: Option<(u64, String)>,
     scanner: PortScanner,
     tunnel_runs: Vec<TunnelRun>,
     focus_term: bool,
@@ -159,7 +192,7 @@ impl App {
         let dark = cfg.settings.dark;
         let mut app = App {
             cfg,
-            tabs: vec![Tab { id: 1, kind: TabKind::Home }],
+            tabs: vec![Tab { id: 1, kind: TabKind::Home, label: None }],
             active: 0,
             next_tab: 2,
             split: SplitMode::Single,
@@ -178,6 +211,7 @@ impl App {
             show_about: false,
             show_export: false,
             export_passwords: false,
+            renaming: None,
             scanner: PortScanner::default(),
             tunnel_runs: vec![],
             focus_term: false,
@@ -212,6 +246,7 @@ impl App {
                 "help" => app.show_help = true,
                 "scanner" => app.show_scanner = true,
                 "export" => app.show_export = true,
+                "rename" => app.renaming = Some((0, "Gateway IoT - produção".into())),
                 _ => {}
             }
         }
@@ -309,7 +344,7 @@ impl App {
             None
         };
         let id = self.new_tab_id();
-        self.tabs.push(Tab { id, kind: TabKind::Term { term, session: s, sftp, sftp_password: String::new() } });
+        self.tabs.push(Tab { id, kind: TabKind::Term { term, session: s, sftp, sftp_password: String::new() }, label: None });
         self.active = self.tabs.len() - 1;
         self.focus_term = true;
     }
@@ -327,7 +362,7 @@ impl App {
             self.tabs.remove(i);
             if self.tabs.is_empty() {
                 let nid = self.new_tab_id();
-                self.tabs.push(Tab { id: nid, kind: TabKind::Home });
+                self.tabs.push(Tab { id: nid, kind: TabKind::Home, label: None });
             }
             if self.active >= i && self.active > 0 {
                 self.active -= 1;
@@ -473,7 +508,7 @@ impl App {
             }
             let text = String::from_utf8_lossy(&data).to_string();
             let id = self.new_tab_id();
-            self.tabs.push(Tab { id, kind: TabKind::Editor { path, owner, saved: text.clone(), text } });
+            self.tabs.push(Tab { id, kind: TabKind::Editor { path, owner, saved: text.clone(), text }, label: None });
             self.active = self.tabs.len() - 1;
         }
     }
@@ -598,6 +633,11 @@ impl App {
                     }
                 }
                 ui.separator();
+                if !matches!(self.tabs[self.active].kind, TabKind::Home) && ui.button(tr("✏  Rename tab…")).clicked() {
+                    let t = &self.tabs[self.active];
+                    self.renaming = Some((t.id, t.title()));
+                    ui.close_menu();
+                }
                 if ui.button(tr("Close tab        Ctrl+Shift+W")).clicked() {
                     let id = self.tabs[self.active].id;
                     self.actions.push(Action::CloseTab(id, false));
@@ -860,19 +900,12 @@ impl App {
                     for i in 0..self.tabs.len() {
                         let active = i == self.active;
                         let is_home = matches!(self.tabs[i].kind, TabKind::Home);
-                        let (icon, title, alive) = match &mut self.tabs[i].kind {
-                            TabKind::Home => ("🏠".to_string(), tr("Home").to_string(), true),
-                            TabKind::Term { term, session, .. } => {
-                                let live = term.title();
-                                let name = session.display_name();
-                                let t = if live.is_empty() || live == name || live.len() > 40 { name } else { format!("{} — {}", name, live) };
-                                (session.kind.icon().to_string(), t, !term.is_exited())
-                            }
-                            TabKind::Editor { path, text, saved, .. } => {
-                                let name = path.rsplit('/').next().unwrap_or(path).to_string();
-                                let t = if text != saved { format!("{} •", name) } else { name };
-                                ("📝".to_string(), t, true)
-                            }
+                        let title = self.tabs[i].title();
+                        let renamed = self.tabs[i].label.is_some();
+                        let (icon, alive) = match &mut self.tabs[i].kind {
+                            TabKind::Home => ("🏠".to_string(), true),
+                            TabKind::Term { term, session, .. } => (session.kind.icon().to_string(), !term.is_exited()),
+                            TabKind::Editor { .. } => ("📝".to_string(), true),
                         };
                         let fill = if active {
                             if dark {
@@ -918,10 +951,31 @@ impl App {
                         }
                         if close || (r.middle_clicked() && !is_home) {
                             self.actions.push(Action::CloseTab(id, false));
+                        } else if r.double_clicked() && !is_home {
+                            self.renaming = Some((id, title.clone()));
                         } else if r.clicked() {
                             self.actions.push(Action::Activate(i));
                         }
-                        r.on_hover_text(title);
+                        let r = r.on_hover_text(if is_home { title.clone() } else { format!("{}\n{}", title, tr("Double-click or right-click to rename")) });
+                        if !is_home {
+                            r.context_menu(|ui| {
+                                if ui.button(tr("✏  Rename tab…")).clicked() {
+                                    self.renaming = Some((id, title.clone()));
+                                    ui.close_menu();
+                                }
+                                if renamed && ui.button(tr("↺  Automatic name")).clicked() {
+                                    if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
+                                        t.label = None;
+                                    }
+                                    ui.close_menu();
+                                }
+                                ui.separator();
+                                if ui.button(tr("✖  Close tab")).clicked() {
+                                    self.actions.push(Action::CloseTab(id, false));
+                                    ui.close_menu();
+                                }
+                            });
+                        }
                     }
                 });
             });
@@ -1098,6 +1152,7 @@ impl App {
         };
         let scheme = Scheme::get(self.cfg.settings.scheme);
         let s = self.cfg.settings.clone();
+        let look = crate::terminal::Look::from_settings(&s);
         let muted = theme::muted(s.dark);
         let mut outputs: Vec<(usize, TermOutput, bool)> = vec![];
         for (k, &ti) in shown.iter().enumerate() {
@@ -1109,10 +1164,11 @@ impl App {
                 let fill = if is_active { ACCENT_SOFT } else { ui.visuals().faint_bg_color };
                 ui.painter().rect_filled(head, Rounding { nw: 5.0, ne: 5.0, sw: 0.0, se: 0.0 }, fill);
                 if let TabKind::Term { session, .. } = &self.tabs[ti].kind {
+                    let name = self.tabs[ti].label.clone().unwrap_or_else(|| session.display_name());
                     ui.painter().text(
                         head.left_center() + vec2(8.0, 0.0),
                         Align2::LEFT_CENTER,
-                        format!("{}  {}", session.kind.icon(), session.display_name()),
+                        format!("{}  {}", session.kind.icon(), name),
                         FontId::proportional(12.5),
                         if is_active { Color32::WHITE } else { muted },
                     );
@@ -1129,7 +1185,7 @@ impl App {
                 rect,
                 egui::Id::new(("term", tab_id)),
                 &scheme,
-                s.font_size,
+                &look,
                 s.copy_on_select,
                 s.paste_on_right_click,
                 want_focus,

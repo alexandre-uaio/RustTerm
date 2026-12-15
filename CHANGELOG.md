@@ -8,6 +8,9 @@
   - Na importação, as sessões repetidas são ignoradas, e o programa avisa quando falta o arquivo de uma chave SSH.
 - **Onde ficam minhas configurações:** a janela *Configurações* mostra o caminho do arquivo, com botões para abrir a pasta, exportar e importar.
 - **Pacote .deb para Linux:** instalação com dois cliques no Ubuntu, Debian, Linux Mint, Pop!_OS, Zorin e outros derivados. O RustTerm aparece no menu de aplicativos e na loja de programas.
+- **Renomear abas:** clique duas vezes na aba, ou use o botão direito › *Renomear aba…*. O nome também aparece no título dos painéis da tela dividida.
+- **Texto legível sobre fundos coloridos:** quando a cor do texto ficaria difícil de ler sobre o fundo, como as pastas que o `ls` mostra em verde, o texto passa a preto ou branco. A opção pode ser desligada em *Configurações*.
+- **Fonte do terminal e espaço entre linhas:** o padrão agora é a fonte do sistema (Consolas no Windows), e os banners e desenhos feitos com caracteres ficam contínuos. Também há o novo esquema de cores **Classic (vivid)**, com cores fortes.
 - **Correção:** em janelas estreitas, a caixa de *Conexão rápida* diminui ou some em vez de cobrir os botões da barra de ferramentas.
 - **Modo de demonstração** para gravar vídeos e tirar fotos do programa, usado no material de divulgação. As opções `--record`, `--type-file`, `--split`, `--show` e outras estão no manual.
 

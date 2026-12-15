@@ -78,7 +78,7 @@ RustTerm-Setup-windows-x64.exe --silent [--dir "C:\Pasta"] [--no-desktop]
 | **Barra de ferramentas** (topo) | Sessão, Terminal, Dividir, MultiExec, Túneis, Portas, Chaves, Configurações, Ajuda e Sobre |
 | **Conexão rápida** (topo, à direita) | Digite `usuário@host` ou `usuário@host:porta` e clique em **Conectar** |
 | **Barra lateral** (esquerda) | Quatro painéis: Sessões, Arquivos remotos, Ferramentas e Macros |
-| **Abas** | Cada terminal ou conexão abre numa aba. A aba **Início** traz atalhos e as sessões recentes |
+| **Abas** | Cada terminal ou conexão abre numa aba. A aba **Início** traz atalhos e as sessões recentes. Para dar um nome à aba, clique duas vezes nela ou use o botão direito › **Renomear aba…**. Deixe o nome vazio para voltar ao automático |
 | **Barra de status** (rodapé) | Tipo da aba atual, tamanho do terminal (colunas × linhas), túneis ativos e hora |
 
 ## 3. Terminais locais
@@ -177,8 +177,11 @@ Abra **Configurações** na barra de ferramentas:
 
 - **Idioma**: Português (Brasil) ou English. Também dá para trocar pelo menu *Configurações › Idioma*.
 - **Tema da janela**: escuro ou claro.
-- **Cores do terminal**: Midnight, Solarized, Ocean ou Paper.
+- **Cores do terminal**: Midnight, Classic (cores fortes, estilo terminal clássico), Solarized, Ocean ou Paper.
 - **Tamanho do texto** e **Terminal padrão**.
+- **Fonte do terminal**: *Automática* usa a fonte do sistema (Consolas no Windows, Menlo no Mac, DejaVu Sans Mono no Linux). Também dá para escolher Hack, Cascadia Mono e outras instaladas.
+- **Espaço entre linhas**: em 100%, os banners e desenhos feitos com caracteres (como as telas de boas-vindas de servidores) ficam contínuos. Aumente se preferir mais espaço entre as linhas.
+- **Manter o texto legível sobre fundos coloridos**: quando um programa pinta o fundo, como o `ls` faz com algumas pastas em verde, e a cor do texto fica difícil de ler, o texto aparece em preto ou branco.
 - **Linhas de histórico** guardadas por terminal.
 - **Copiar o texto assim que for selecionado** e **Colar com o botão direito**.
 - **Perguntar antes de fechar um terminal em execução**.

@@ -15,16 +15,18 @@ pub enum SchemeName {
     Solarized,
     Ocean,
     Paper,
+    Classic,
 }
 
 impl SchemeName {
-    pub const ALL: [SchemeName; 4] = [SchemeName::Midnight, SchemeName::Solarized, SchemeName::Ocean, SchemeName::Paper];
+    pub const ALL: [SchemeName; 5] = [SchemeName::Midnight, SchemeName::Classic, SchemeName::Solarized, SchemeName::Ocean, SchemeName::Paper];
     pub fn label(&self) -> &'static str {
         match self {
             SchemeName::Midnight => "Midnight",
             SchemeName::Solarized => "Solarized",
             SchemeName::Ocean => "Ocean",
             SchemeName::Paper => "Paper (light)",
+            SchemeName::Classic => "Classic (vivid)",
         }
     }
 }
@@ -81,6 +83,17 @@ impl Scheme {
                     0xff8f96, 0xc0ee98, 0xffd98e, 0x84c8ff, 0xd0aeff, 0x7ee8de, 0xffffff,
                 ]),
             },
+            // Strong, saturated colours on near-black, like classic terminals.
+            SchemeName::Classic => Scheme {
+                bg: hex(0x1c1c1c),
+                fg: hex(0xe2e2e2),
+                cursor: hex(0xd0d0d0),
+                selection: hex(0x3a5a8a),
+                palette: p([
+                    0x000000, 0xdd3c3c, 0x14a85c, 0xd6c62a, 0x3a78e8, 0xc044c0, 0x1fb6c6, 0xd0d0d0, 0x707070,
+                    0xff5c5c, 0x3fe08a, 0xf2ec5c, 0x6fa2ff, 0xff74ff, 0x45e3e3, 0xffffff,
+                ]),
+            },
             SchemeName::Paper => Scheme {
                 bg: hex(0xfbfbf8),
                 fg: hex(0x2a2f36),
@@ -114,6 +127,39 @@ impl Scheme {
             }
             vt100::Color::Rgb(r, g, b) => Color32::from_rgb(r, g, b),
         }
+    }
+}
+
+fn luminance(c: Color32) -> f32 {
+    let lin = |v: u8| {
+        let v = v as f32 / 255.0;
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+}
+
+/// How far apart two colours are in brightness (1 = identical, 21 = black on white).
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// Text colour to use on a coloured background: the requested one if it is
+/// easy to read there, otherwise near-black or white, whichever stands out more.
+pub fn readable_on(fg: Color32, bg: Color32) -> Color32 {
+    if contrast(fg, bg) >= 3.0 {
+        return fg;
+    }
+    let dark = Color32::from_rgb(0x10, 0x12, 0x16);
+    let light = Color32::from_rgb(0xff, 0xff, 0xff);
+    if contrast(dark, bg) >= contrast(light, bg) {
+        dark
+    } else {
+        light
     }
 }
 
@@ -188,5 +234,28 @@ pub fn toolbar_bg(dark: bool) -> Color32 {
         hex(0x151920)
     } else {
         hex(0xe6e9ef)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn readable_text_on_coloured_backgrounds() {
+        // `ls` shows "other-writable" folders as blue text on a green background.
+        for name in SchemeName::ALL {
+            let sc = Scheme::get(name);
+            for (f, b) in [(4u8, 2u8), (12, 2), (4, 10), (7, 3), (0, 0), (2, 2)] {
+                let fg = sc.color(vt100::Color::Idx(f), true, false);
+                let bg = sc.color(vt100::Color::Idx(b), false, false);
+                let out = readable_on(fg, bg);
+                assert!(contrast(out, bg) >= 3.0, "{:?}: colour {} on {} has contrast {}", name, f, b, contrast(out, bg));
+            }
+        }
+        // Readable pairs are left alone.
+        let white = Color32::WHITE;
+        let navy = Color32::from_rgb(0, 0, 0x80);
+        assert_eq!(readable_on(white, navy), white);
     }
 }
