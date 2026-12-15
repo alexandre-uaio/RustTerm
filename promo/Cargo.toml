@@ -1,6 +1,6 @@
 [package]
 name = "promo-encode"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "Turns raw RGB frames (from make_promo.py) into an MP4 video for social media"
 license = "MIT"

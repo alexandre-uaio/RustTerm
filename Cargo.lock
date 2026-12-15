@@ -3604,7 +3604,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
 name = "promo-encode"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "bytes",
  "mp4",
@@ -4012,7 +4012,7 @@ dependencies = [
 
 [[package]]
 name = "rustterm"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "arboard",
  "chrono",
@@ -4034,7 +4034,7 @@ dependencies = [
 
 [[package]]
 name = "rustterm-setup"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "dirs",
  "eframe",

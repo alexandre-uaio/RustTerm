@@ -1,6 +1,6 @@
 # Manual do RustTerm
 
-Versão 1.0.1 · [Página do projeto](https://github.com/alexandre-uaio/RustTerm) · [www.uaio.com.br](https://www.uaio.com.br)
+Versão 1.0.2 · [Página do projeto](https://github.com/alexandre-uaio/RustTerm) · [www.uaio.com.br](https://www.uaio.com.br)
 
 O RustTerm reúne numa janela só os terminais do seu computador, as conexões SSH com servidores, a troca de arquivos com eles (SFTP) e os túneis SSH.
 

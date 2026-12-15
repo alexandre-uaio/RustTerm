@@ -1,4 +1,4 @@
-## RustTerm 1.0.1
+## RustTerm 1.0.2
 
 Terminais, SSH, transferência de arquivos (SFTP) e túneis em uma só janela.
 
@@ -12,14 +12,17 @@ Terminais, SSH, transferência de arquivos (SFTP) e túneis em uma só janela.
 | Outras distribuições Linux | `RustTerm-linux-x86_64.tar.gz`: extraia e rode `./install.sh` |
 | macOS (Intel e Apple Silicon) | `RustTerm-macos.dmg` |
 
-### Novidades da 1.0.1
+### Novidades da 1.0.2
 
-- **Exportar e importar sessões** para levar tudo a outro computador (menu *Sessões*). As senhas só vão junto se você escolher.
-- A janela **Configurações** mostra onde ficam suas sessões, com botões para abrir a pasta, exportar e importar.
-- **Novo pacote .deb** para Ubuntu, Debian e derivados.
-- **Renomear abas** com dois cliques, para saber qual servidor está em cada uma.
-- **Texto legível sobre fundos coloridos**, como as pastas que o `ls` mostra em verde. Também dá para escolher a fonte do terminal, e os banners feitos com caracteres ficam contínuos. Há ainda o novo esquema de cores *Classic*.
-- Correção: a caixa de *Conexão rápida* não cobre mais os botões em janelas estreitas.
+- **Renomear abas:** clique duas vezes na aba (ou botão direito › *Renomear aba…*) para saber qual servidor está em cada uma.
+- **Texto legível sobre fundos coloridos:** quando um programa pinta o fundo, como o `ls` faz com algumas pastas em verde, o texto aparece em preto ou branco.
+- **Fonte do terminal e espaço entre linhas:** o padrão agora é a fonte do sistema (Consolas no Windows), e os banners e desenhos feitos com caracteres ficam contínuos.
+- Novo esquema de cores **Classic (vivid)**, com cores fortes de terminal clássico.
+
+### Da versão 1.0.1
+
+- Exportar e importar sessões entre computadores (menu *Sessões*).
+- Pacote `.deb` para Ubuntu, Debian e derivados.
 
 ### O que o RustTerm faz
 

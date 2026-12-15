@@ -4,7 +4,7 @@
 #   (ou clique duas vezes em "Publicar no GitHub.cmd")
 #
 # O que ele faz:
-# 1. Le a versao em Cargo.toml (agora 1.0.1) e confere se o instalador tem a mesma.
+# 1. Le a versao em Cargo.toml (agora 1.0.2) e confere se o instalador tem a mesma.
 # 2. Salva (commit) as alteracoes que ainda nao foram salvas.
 # 3. Cria o repositorio no GitHub, se ainda nao existir.
 # 4. Envia o codigo (git push) e a etiqueta da versao (vX.Y.Z).
